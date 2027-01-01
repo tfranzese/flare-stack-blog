@@ -3,11 +3,11 @@ export const ADMIN_ITEMS_PER_PAGE = 12;
 export const CACHE_CONTROL = {
   public: {
     "Cache-Control": "public, max-age=0, must-revalidate",
-    "CDN-Cache-Control": "public, s-maxage=31536000",
+    "CDN-Cache-Control": "public, s-maxage=60",
   },
   swr: {
     "Cache-Control": "public, max-age=0, must-revalidate",
-    "CDN-Cache-Control": "public, s-maxage=1, stale-while-revalidate=604800",
+    "CDN-Cache-Control": "public, s-maxage=30, stale-while-revalidate=60",
   },
   immutable: {
     "Cache-Control": "public, max-age=31536000, immutable",

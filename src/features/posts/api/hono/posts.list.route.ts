@@ -15,14 +15,15 @@ const route = app.get(
   zValidator(
     "query",
     GetPostsCursorInputSchema.extend({
-      cursor: z.coerce.number().optional(),
-      limit: z.coerce.number().optional(),
+      cursor: z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+      limit: z.coerce.number().int().min(1).max(50).optional(),
+      excludePinned: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
     }),
   ),
   async (c) => {
     const data = c.req.valid("query");
     const result = await PostService.getPostsCursor(getServiceContext(c), data);
-    setCacheHeaders(c.res.headers, "public");
+    setCacheHeaders(c.res.headers, result.items.length === 0 ? "private" : "public");
     return c.json(result);
   },
 );

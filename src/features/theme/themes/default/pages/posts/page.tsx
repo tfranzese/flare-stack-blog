@@ -1,5 +1,5 @@
 import { useRouteContext } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { PostsPageProps } from "@/features/theme/contract/pages";
 import { PostItem } from "@/features/theme/themes/default/components/post-item";
 import { cn } from "@/lib/utils";
@@ -21,30 +21,14 @@ export function PostsPage({
   const hasMoreTags = tags.length > INITIAL_TAG_COUNT;
   const visibleTags = isExpanded ? tags : tags.slice(0, INITIAL_TAG_COUNT);
 
-  // Infinite scroll observer
-  const observerRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
-        }
-      },
-      { threshold: 0.1, rootMargin: "0px" },
-    );
-
-    if (observerRef.current) {
-      observer.observe(observerRef.current);
-    }
-
-    return () => observer.disconnect();
+  return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
-    <div className="w-full max-w-3xl mx-auto pb-20 px-6 md:px-0">
+    <div className="w-full max-w-6xl mx-auto pb-20 px-6 md:px-8">
       {/* Header Section */}
       <header className="py-12 md:py-20 space-y-6">
-        <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground">
+        <h1 className="text-4xl md:text-6xl font-sans font-semibold tracking-tight text-foreground">
           {m.nav_posts()}
         </h1>
         <p className="max-w-xl text-base md:text-lg font-light text-muted-foreground leading-relaxed">
@@ -54,12 +38,14 @@ export function PostsPage({
 
       {/* Tag Filters - Minimalist Text Chips */}
       <div className="mb-12 space-y-4">
-        <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground/50">
+        <div className="flex items-center gap-2 text-[10px] font-mono tracking-[0.2em] uppercase text-muted-foreground">
           <span>{m.posts_tags_filter()}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <button
+            type="button"
+            aria-pressed={!selectedTag}
             onClick={() => onTagClick("")}
             className={cn(
               "text-sm font-mono transition-all duration-300 relative group",
@@ -80,6 +66,8 @@ export function PostsPage({
           {visibleTags.map((tag) => (
             <button
               key={tag.id}
+              type="button"
+              aria-pressed={selectedTag === tag.name}
               onClick={() => onTagClick(tag.name)}
               className={cn(
                 "text-sm font-mono transition-all duration-300 relative group flex items-baseline gap-1.5",
@@ -105,8 +93,10 @@ export function PostsPage({
 
           {hasMoreTags && (
             <button
+              type="button"
+              aria-expanded={isExpanded}
               onClick={() => setIsExpanded(!isExpanded)}
-              className="text-xs font-mono text-muted-foreground/50 hover:text-foreground transition-colors ml-2"
+              className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors ml-2"
             >
               {isExpanded
                 ? `[- ${m.tags_collapse()}]`
@@ -117,10 +107,10 @@ export function PostsPage({
       </div>
 
       {/* Posts List - Clean Divide */}
-      <div className="flex flex-col gap-0 border-t border-border/40">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 border-t border-border">
         {posts.length === 0 ? (
-          <div className="py-20 text-left">
-            <p className="font-serif text-xl text-muted-foreground/50">
+          <div role="status" className="py-16 text-left md:col-span-2">
+            <p className="font-serif text-xl text-muted-foreground">
               {m.posts_no_posts()}
             </p>
           </div>
@@ -131,7 +121,6 @@ export function PostsPage({
 
       {/* Load More Area */}
       <div
-        ref={observerRef}
         className="py-16 flex flex-col items-center justify-center gap-6"
       >
         {isFetchingNextPage ? (
@@ -142,7 +131,7 @@ export function PostsPage({
             </span>
           </div>
         ) : hasNextPage ? (
-          <div className="h-px w-24 bg-border/40"></div>
+          <button type="button" onClick={fetchNextPage} className="border border-border px-6 py-3 font-mono text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-4">{m.home_view_all_posts()} +</button>
         ) : posts.length > 0 ? (
           <div className="flex items-center gap-4 text-muted-foreground/20">
             <span className="h-px w-12 bg-current" />

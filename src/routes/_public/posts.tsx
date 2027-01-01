@@ -16,7 +16,7 @@ const { postsPerPage } = theme.config.posts;
 
 export const Route = createFileRoute("/_public/posts")({
   validateSearch: z.object({
-    tagName: z.string().optional(),
+    tagName: z.string().trim().max(120).optional(),
   }),
   component: RouteComponent,
   pendingComponent: PostsSkeleton,
@@ -68,13 +68,13 @@ function RouteComponent() {
     );
 
   const posts = useMemo(() => {
-    return data.pages.flatMap((page) => page.items);
+    return [...new Map(data.pages.flatMap((page) => page.items).map((post) => [post.id, post])).values()];
   }, [data]);
 
   const handleTagClick = (clickedTag: string) => {
     navigate({
       search: {
-        tagName: clickedTag === tagName ? undefined : clickedTag,
+        tagName: !clickedTag || clickedTag === tagName ? undefined : clickedTag,
       },
       replace: true, // Replace history to avoid back-button clutter
     });

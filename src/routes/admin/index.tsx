@@ -74,6 +74,7 @@ function DashboardOverview() {
       queryClient.invalidateQueries(dashboardStatsQuery);
       toast.success(m.admin_overview_refresh_success());
     },
+    onError: () => toast.error("Refresh failed. Please retry."),
   });
 
   const currentRangeData = trafficByRange?.[range];
@@ -135,8 +136,10 @@ function DashboardOverview() {
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
+                  type="button"
+                  aria-label={m.admin_overview_refresh()}
                   onClick={() => refreshDashboardCacheMutation.mutate({})}
-                  disabled={isFetching}
+                  disabled={isFetching || refreshDashboardCacheMutation.isPending}
                   className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 p-2 hover:bg-muted/30 rounded-sm"
                 >
                   <RefreshCw

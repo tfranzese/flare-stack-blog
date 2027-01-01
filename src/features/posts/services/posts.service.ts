@@ -53,7 +53,7 @@ export async function getPinnedPosts(
     POSTS_CACHE_KEYS.pinned(version),
     PostItemSchema.array(),
     () => PostRepo.findPinnedPosts(context.db),
-    { ttl: "7d" },
+    { ttl: "5m", shouldCache: (items) => items.length > 0 },
   );
 }
 
@@ -73,9 +73,10 @@ export async function getPostsCursor(
   const version = await CacheService.getVersion(context, "posts:list");
   const cacheKey = POSTS_CACHE_KEYS.list(
     version,
-    data.limit ?? 10,
+    data.limit ?? 12,
     data.cursor ?? 0,
-    data.tagName ?? "all",
+    data.tagName,
+    data.excludePinned ?? false,
   );
 
   return await CacheService.get(
@@ -84,7 +85,8 @@ export async function getPostsCursor(
     PostListResponseSchema,
     fetcher,
     {
-      ttl: "7d",
+      ttl: "5m",
+      shouldCache: (page) => page.items.length > 0,
     },
   );
 }
@@ -123,7 +125,7 @@ export async function findPostBySlug(
   const version = await CacheService.getVersion(context, "posts:detail");
   const cacheKey = POSTS_CACHE_KEYS.detail(version, data.slug);
   return await CacheService.get(context, cacheKey, PostWithTocSchema, fetcher, {
-    ttl: "7d",
+    ttl: "5m",
   });
 }
 
