@@ -21,9 +21,6 @@ export function PostsPage({
   const hasMoreTags = tags.length > INITIAL_TAG_COUNT;
   const visibleTags = isExpanded ? tags : tags.slice(0, INITIAL_TAG_COUNT);
 
-  return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
   return (
     <div className="w-full max-w-6xl mx-auto pb-20 px-6 md:px-8">
       {/* Header Section */}
