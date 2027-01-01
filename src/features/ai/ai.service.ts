@@ -9,7 +9,23 @@ export interface ModerationResult {
 
 type WorkersAITextModel = Parameters<ReturnType<typeof createWorkersAI>>[0];
 
-const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash" satisfies WorkersAITextModel;
+const TEXT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast" satisfies WorkersAITextModel;
+
+// A local call ceiling is not an account-wide neuron meter. Never fall back to paid APIs.
+async function reserveAi(env: Env) {
+  const id = env.RATE_LIMITER.idFromName("hacsec-news-ai-budget-v1");
+  if (!(await env.RATE_LIMITER.get(id).reserveDailyAi())) {
+    throw new Error("HACSEC_AI_DAILY_LIMIT");
+  }
+}
+
+function excerpt(text: string, max = 220): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const shortened = clean.slice(0, max - 1);
+  const boundary = shortened.lastIndexOf(" ");
+  return `${boundary > max / 2 ? shortened.slice(0, boundary) : shortened}…`;
+}
 
 function buildSameLanguageDirective(options: {
   sourceDescription: string;
@@ -39,10 +55,14 @@ export async function moderateComment(
     };
   },
 ): Promise<ModerationResult> {
+  if (content.comment.length > 2000) throw new Error("HACSEC_MANUAL_COMMENT_REVIEW");
+  await reserveAi(context.env);
   const workersAI = createWorkersAI({ binding: context.env.AI });
 
   const result = await generateText({
     model: workersAI(TEXT_MODEL),
+    maxRetries: 0,
+    maxOutputTokens: 256,
     messages: [
       {
         role: "system",
@@ -71,15 +91,15 @@ ${buildSameLanguageDirective({
       },
       {
         role: "user",
-        content: `文章标题：${content.post.title}
-文章摘要：${content.post.summary || "无"}
-文章正文预览：${content.post.contentPreview || "无"}
+        content: `文章标题：${content.post.title.slice(0, 300)}
+文章摘要：${content.post.summary?.slice(0, 500) || "无"}
+文章正文预览：${content.post.contentPreview?.slice(0, 1000) || "无"}
 是否为回复评论：${content.thread?.isReply ? "是" : "否"}
-根评论内容：${content.thread?.rootComment || "无"}
-被回复评论内容：${content.thread?.replyToComment || "无"}
+根评论内容：${content.thread?.rootComment?.slice(0, 500) || "无"}
+被回复评论内容：${content.thread?.replyToComment?.slice(0, 500) || "无"}
 待审核评论内容：
 """
-${content.comment}
+${content.comment.slice(0, 2000)}
 """`,
       },
     ],
@@ -98,10 +118,14 @@ ${content.comment}
 }
 
 export async function summarizeText(context: { env: Env }, text: string) {
+  try {
+  await reserveAi(context.env);
   const workersAI = createWorkersAI({ binding: context.env.AI });
 
   const result = await generateText({
     model: workersAI(TEXT_MODEL),
+    maxRetries: 0,
+    maxOutputTokens: 256,
     temperature: 0.3,
     messages: [
       {
@@ -117,14 +141,18 @@ ${buildSameLanguageDirective({
       },
       {
         role: "user",
-        content: text,
+        content: text.slice(0, 4000),
       },
     ],
   });
 
   return {
-    summary: result.text.trim(),
+    summary: result.text.trim() || excerpt(text),
   };
+  } catch (error) {
+    console.warn(JSON.stringify({ message: "AI summary deferred; using extractive excerpt", errorType: error instanceof Error ? error.name : "unknown" }));
+    return { summary: excerpt(text) };
+  }
 }
 
 export async function generateTags(
@@ -138,10 +166,13 @@ export async function generateTags(
   },
   existingTags: Array<string> = [],
 ) {
+  await reserveAi(context.env);
   const workersAI = createWorkersAI({ binding: context.env.AI });
 
   const result = await generateText({
     model: workersAI(TEXT_MODEL),
+    maxRetries: 0,
+    maxOutputTokens: 256,
     temperature: 0,
     messages: [
       {
@@ -167,13 +198,13 @@ ${buildSameLanguageDirective({
       {
         role: "user",
         content: `### 已存在的标签列表(仅在精准匹配时使用，否则忽略):
-${JSON.stringify(existingTags)}
+${JSON.stringify(existingTags.slice(0, 30).map((tag) => tag.slice(0, 80)))}
 
 ### 待分析文章:
-文章标题：${content.title}
-文章摘要：${content.summary || "无"}
+文章标题：${content.title.slice(0, 300)}
+文章摘要：${content.summary?.slice(0, 500) || "无"}
 文章内容预览：
-${content.content ? content.content.slice(0, 8000) : "无"}
+${content.content ? content.content.slice(0, 2500) : "无"}
 ...`,
       },
     ],

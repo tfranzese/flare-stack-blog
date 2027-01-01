@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PostsPageProps } from "@/features/theme/contract/pages";
 import { m } from "@/paraglide/messages";
@@ -10,23 +9,7 @@ export function PostsPage({
   isFetchingNextPage,
   fetchNextPage,
 }: PostsPageProps) {
-  const observerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
-        }
-      },
-      { threshold: 0.1, rootMargin: "0px" },
-    );
-
-    if (observerRef.current) {
-      observer.observe(observerRef.current);
-    }
-
-    return () => observer.disconnect();
+  return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
@@ -35,7 +18,6 @@ export function PostsPage({
 
       {/* Infinite Scroll trigger and loading indicator */}
       <div
-        ref={observerRef}
         className="flex flex-col items-center justify-center pt-2 pb-8"
       >
         {isFetchingNextPage ? (
@@ -59,7 +41,7 @@ export function PostsPage({
             ))}
           </div>
         ) : hasNextPage ? (
-          <div className="h-px w-24 bg-black/10 dark:bg-white/10"></div>
+          <button type="button" onClick={fetchNextPage} className="fuwari-btn-regular rounded-lg px-6 py-3 focus-visible:outline-2 focus-visible:outline-offset-4">{m.home_view_all_posts()} +</button>
         ) : posts.length > 0 ? (
           <div className="flex items-center gap-4 text-black/20 dark:text-white/20 mt-4">
             <span className="h-px w-12 bg-current" />

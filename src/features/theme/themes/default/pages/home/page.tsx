@@ -5,7 +5,6 @@ import {
   resolveSocialHref,
   SOCIAL_PLATFORMS,
 } from "@/features/config/utils/social-platforms";
-import { useViewCounts } from "@/features/pageview/queries";
 import type { HomePageProps } from "@/features/theme/contract/pages";
 import { PostItem } from "@/features/theme/themes/default/components/post-item";
 import { m } from "@/paraglide/messages";
@@ -27,30 +26,16 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
     return merged;
   }, [posts, pinnedPosts]);
 
-  const allSlugs = useMemo(
-    () => displayPosts.map((p) => p.slug),
-    [displayPosts],
-  );
-  const { data: viewCounts, isPending: isPendingViewCounts } =
-    useViewCounts(allSlugs);
-
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto px-6 md:px-0 py-12 md:py-20 space-y-20">
+    <div className="flex flex-col w-full max-w-6xl mx-auto px-6 md:px-8 py-12 md:py-20 space-y-16">
       {/* Intro Section */}
       <section className="space-y-8">
         <header className="space-y-6">
-          <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground flex items-center gap-4">
-            {m.home_greeting()}{" "}
-            <span className="animate-wave origin-[70%_70%]">👋</span>
-          </h1>
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">HACSEC / INTELLIGENCE</p>
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-sans font-semibold tracking-tight text-foreground leading-[0.95]">Proof above<br />promise.</h1>
 
           <div className="space-y-4 max-w-2xl text-base md:text-lg text-muted-foreground font-light leading-relaxed">
             <p>
-              {m.home_intro_prefix()}{" "}
-              <span className="text-foreground font-medium">
-                {siteConfig.author}
-              </span>
-              {m.home_intro_separator()}
               {siteConfig.description}
             </p>
           </div>
@@ -89,19 +74,18 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
       </section>
 
       {/* Selected Posts */}
-      <section className="space-y-10">
+      <section className="space-y-6 border-t border-border pt-8">
         <h2 className="text-xl font-serif font-medium text-foreground tracking-tight flex items-center gap-2">
           {m.home_latest_posts()}
         </h2>
 
-        <div className="space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+          {displayPosts.length === 0 && <p role="status" className="text-muted-foreground py-8">{m.posts_no_posts()}</p>}
           {displayPosts.map((post) => (
             <PostItem
               key={post.id}
               post={post}
               pinned={post.isPinned}
-              views={viewCounts?.[post.slug]}
-              isLoadingViews={isPendingViewCounts}
             />
           ))}
         </div>
@@ -112,7 +96,7 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
             className="text-sm font-mono text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
           >
             <Terminal size={14} />
-            cd /posts
+            {m.home_view_all_posts()}
           </Link>
         </div>
       </section>

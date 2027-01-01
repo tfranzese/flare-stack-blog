@@ -50,9 +50,9 @@ export const PostWithTocSchema = PostSelectSchema.extend({
 }).nullable();
 
 export const GetPostsCursorInputSchema = z.object({
-  cursor: z.number().optional(),
-  limit: z.number().optional(),
-  tagName: z.string().optional(),
+  cursor: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  limit: z.number().int().min(1).max(50).optional(),
+  tagName: z.string().trim().max(120).optional(),
   excludePinned: z.boolean().optional(),
 });
 
@@ -127,8 +127,8 @@ export type PostItem = z.infer<typeof PostItemSchema>;
 export type PostWithToc = z.infer<typeof PostWithTocSchema>;
 
 export const POSTS_CACHE_KEYS = {
-  list: (version: string, limit: number, cursor: number, tagName: string) =>
-    ["posts", "list", version, limit, cursor, tagName] as const,
+  list: (version: string, limit: number, cursor: number, tagName?: string, excludePinned = false) =>
+    ["posts", "list-v3", version, limit, cursor, JSON.stringify(tagName ?? null), excludePinned ? "unpinned" : "all"] as const,
   detail: (version: string, slug: string) => [version, "post", slug] as const,
   related: (slug: string, limit?: number) =>
     ["posts", "related-ids", slug, limit] as const,

@@ -86,6 +86,18 @@ export class RateLimiter extends DurableObject {
     };
   }
 
+  // Dedicated internal singleton: atomic fixed UTC-day AI allowance.
+  async reserveDailyAi(): Promise<boolean> {
+    const day = new Date().toISOString().slice(0, 10);
+    return this.ctx.storage.transaction(async (txn) => {
+      const saved = await txn.get<{ day: string; calls: number }>("daily-ai");
+      const calls = saved?.day === day ? saved.calls : 0;
+      if (calls >= 8) return false;
+      await txn.put("daily-ai", { day, calls: calls + 1 });
+      return true;
+    });
+  }
+
   // 清理不活跃的数据
   async alarm() {
     const now = Date.now();

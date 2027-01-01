@@ -8,22 +8,15 @@ export function HomePageSkeleton() {
   const { siteConfig } = useRouteContext({ from: "__root__" });
 
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto px-6 md:px-0 py-12 md:py-20 space-y-20">
+    <div className="flex flex-col w-full max-w-6xl mx-auto px-6 md:px-8 py-12 md:py-20 space-y-16">
       {/* Intro Section - Static Text Retained */}
       <section className="space-y-8">
         <header className="space-y-6">
-          <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground flex items-center gap-4">
-            {m.home_greeting()}{" "}
-            <span className="animate-wave origin-[70%_70%]">👋</span>
-          </h1>
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">HACSEC / INTELLIGENCE</p>
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-sans font-semibold tracking-tight text-foreground leading-[0.95]">Proof above<br />promise.</h1>
 
           <div className="space-y-4 max-w-2xl text-base md:text-lg text-muted-foreground font-light leading-relaxed">
             <p>
-              {m.home_intro_prefix()}{" "}
-              <span className="text-foreground font-medium">
-                {siteConfig.author}
-              </span>
-              {m.home_intro_separator()}
               {siteConfig.description}
             </p>
           </div>
@@ -42,7 +35,7 @@ export function HomePageSkeleton() {
           {m.home_latest_posts()}
         </h2>
 
-        <div className="space-y-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
           {Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
@@ -77,7 +70,7 @@ export function HomePageSkeleton() {
         <div className="pt-8 opacity-50">
           <div className="text-sm font-mono text-muted-foreground flex items-center gap-2">
             <Terminal size={14} />
-            cd /posts
+            {m.home_view_all_posts()}
           </div>
         </div>
       </section>

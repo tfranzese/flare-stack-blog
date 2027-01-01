@@ -15,7 +15,7 @@ export async function get<T extends z.ZodTypeAny>(
   key: CacheKey,
   schema: T,
   fetcher: () => Promise<z.infer<T>>,
-  options: { ttl?: Duration } = {},
+  options: { ttl?: Duration; shouldCache?: (data: z.infer<T>) => boolean } = {},
 ): Promise<z.infer<T>> {
   const { ttl = "1h" } = options;
   const { env } = context;
@@ -33,7 +33,7 @@ export async function get<T extends z.ZodTypeAny>(
 
   if (kvData !== null && kvData !== undefined) {
     const result = schema.safeParse(kvData);
-    if (result.success) {
+    if (result.success && (options.shouldCache?.(result.data) ?? true)) {
       console.log(JSON.stringify({ message: "cache hit", key: serializedKey }));
       return result.data;
     }
@@ -41,7 +41,7 @@ export async function get<T extends z.ZodTypeAny>(
 
   const data = await fetcher();
 
-  if (data === null || data === undefined) return data;
+  if (data === null || data === undefined || options.shouldCache?.(data) === false) return data;
 
   context.executionCtx.waitUntil(
     set(context, key, JSON.stringify(data), { ttl }),
